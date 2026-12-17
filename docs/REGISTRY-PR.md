@@ -147,3 +147,40 @@ The values below are the ones the branch uses.
   output stayed byte-identical in the #11 A/B, and spec-on equals spec-off at
   every depth tested. The 0.4.0 vs 0.5.0 byte comparison was three prompts at
   depth 0, not at depth.)
+
+---
+
+# Registry PR: flint 0.5.1 — **opened as gufo-org/gufo-extension#101**
+
+Status: PR <https://github.com/gufo-org/gufo-extension/pull/101> is open for
+review. Title `flint extension: add 0.5.1 (Gufo v0.42.0 revalidation)`.
+Revision `af7b0461bdcbde134ac3a11e5ad1102b8069d23a` (tag `v0.5.1`, branch
+`feat/gufo-0.42.0`), digest
+`sha256:355091e3fa3df1828d1d2f20a190608908749d95023f456438c8fa6ad34726e7`
+from a clean clone at that revision. `registry.py check` (43 entries) and
+`registry.py verify flint 0.5.1` both pass. The registry branch
+`flint-0.5.1` adds the 0.5.1 entry at the top of `releases` and regenerates
+`index.json`; 0.5.0 and older entries are unchanged.
+
+Review resolution (francescobozzo, 2026-12-17): the entry originally kept
+`api_version: ">= 0.3.0"`, but 0.5.1 was only built and tested on Gufo
+v0.42.0 (API 0.3.92) and relies on that revision's `gufo::core` helpers and
+public header layout. The floor moves to `">= 0.3.92"` in both
+`extension.json` and the registry entry (commit `af7b046`, tag `v0.5.1`
+moved there; the digest above supersedes the one recorded for `3215d40`).
+The no-promise `gufo/ext/experimental/hip_utils.hpp` dependency is resolved
+by building and testing on Gufo main `eef8f48` (API 0.3.115): build green,
+`ctest -R '^flint\.'` 15/15 including the five artifact gates on
+`flint-UD-Q6_K_XL.gguf`; no exclusive upper bound is declared.
+
+Validation evidence (2026-12-17, gfx1151, Nix dev shell in Docker, flake-pinned
+ROCm 10.1 / HIP Clang 24): build green against Gufo v0.42.0
+(`4c07096a292d2ae55860fab8996bac94c3f8f513`, API 0.3.92); `ctest -R
+'^flint\.'` 15/15; artifact gates 5/5 on `flint-UD-Q6_K_XL.gguf`
+(target_adapter 221 s, engine_snapshot 64 s, prefill_split 63 s,
+prefill_split_tile4136 47 s, ring_snapshot 15 s); `gufo diagnose --section
+extensions` lists the provider available; `gufo extension install
+<git-url>@3215d40 --yes --replace-builtin` installs the loadable module.
+Not re-run: the oracle parity battery (G4/G5/G8/GX) and the DFlash2 drafter
+gates — recorded in `docs/QUALITY.md` § "Revalidation on Gufo v0.42.0
+(0.5.1)".

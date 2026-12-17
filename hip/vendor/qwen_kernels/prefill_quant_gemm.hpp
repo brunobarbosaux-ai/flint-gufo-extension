@@ -11,7 +11,7 @@
 #include <cstdlib>
 #include <type_traits>
 
-#include "src/core/hip/hip_utils.hpp"
+#include <gufo/ext/experimental/hip_utils.hpp>
 #include "hip/vendor/quant/ggml_dequant.hpp"
 #include "hip/vendor/qwen_kernels/attention_policy.hpp"
 #include "hip/vendor/qwen_kernels/ops/gemm.hpp"

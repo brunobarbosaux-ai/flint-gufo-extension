@@ -65,7 +65,7 @@ float Fp16ToFloat(std::uint16_t h) noexcept {
 
 std::size_t QuantizedRowBytes(core::GgmlType type,
                               std::size_t elements) noexcept {
-  const std::size_t block_qk = QuantizedBlockElements(type);
+  const std::size_t block_qk = core::QuantizedBlockElements(type);
   std::size_t block_bytes = 0;
   switch (type) {
     case core::GgmlType::kQ4_0:
@@ -166,7 +166,7 @@ std::size_t EncodedSizeBytes(core::GgmlType type,
       }
       return elements * sizeof(std::uint16_t);
     default:
-      return QuantizedRowBytes(type, elements);
+      return quant::QuantizedRowBytes(type, elements);
   }
 }
 
@@ -841,7 +841,7 @@ bool GgufReader::ParseHeaders(std::string* error_msg, GgufOpenOptions options) {
       return false;
     info.type = static_cast<GgmlType>(type_raw);
     const auto elements = info.ElementCount();
-    const auto block = quant::QuantizedBlockElements(info.type);
+    const auto block = core::QuantizedBlockElements(info.type);
     info.size_bytes = quant::EncodedSizeBytes(info.type, elements);
     if (!info.size_bytes || (block && info.dimensions.front() % block != 0)) {
       if (error_msg)

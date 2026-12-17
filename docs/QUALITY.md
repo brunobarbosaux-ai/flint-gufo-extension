@@ -510,3 +510,44 @@ on the identical tree (`git diff 64d37ed 58bc87c -- src tests tools gates
 - Sampled mode (`temp > 0`) and temp-1.0 caveats from 0.3.0 are unchanged.
 - Two concurrent requests that declare the same tool name with different
   schemas can mislead the tool scanner (documented in `README.md`).
+
+## Revalidation on Gufo v0.42.0 (0.5.1)
+
+Validated on Gufo v0.42.0 (`4c07096a292d2ae55860fab8996bac94c3f8f513`, API
+**0.3.92**), gfx1151, Nix dev shell in a Docker container (Ubuntu 24.04 base)
+with the flake-pinned ROCm 10.1 / HIP Clang 24 toolchain; extension 0.5.1.
+Relative to 0.5.0 this is a **compatibility revalidation, no behavior change**:
+the 0.36.0 → 0.42.0 migration touches 12 files (+16/−19):
+
+- `EncodedSizeBytes` and `QuantizedBlockElements` moved from `gufo::quant` to
+  the public `gufo::core` (GGUF reader); call sites in
+  `src/gpu/dflash/dflash_weights.cpp`, `tests/dflash_forward_test.cpp` and
+  `tests/gguf_test_shim.hpp` repointed.
+- Private source-path includes replaced by public headers, which 0.42 now
+  enforces (`sdk-internal-headers`): `src/core/gguf_reader.hpp` →
+  `<gufo/ext/gguf_reader.hpp>` (6 files), `src/core/hip/hip_utils.hpp` →
+  `<gufo/ext/experimental/hip_utils.hpp>`, `src/cache/ledger.hpp` →
+  `<gufo/ext/ledger.hpp>`.
+- ADL disambiguation in the vendored quant tier: 0.42 exports
+  `gufo::core::QuantizedBlockElements`/`QuantizedRowBytes`, which collided with
+  the vendored `gufo::vendor::quant` duplicates on unqualified calls taking a
+  `core::GgmlType`; the internal call sites are now qualified.
+- `tools/tokenizer_probe.cpp` and `tools/template_probe.cpp` still reference
+  removed private paths (`src/models/qwen/tokenizer.hpp`,
+  `src/models/flint/chat_template.hpp`); they are not build targets.
+
+Evidence (2026-12-17, this machine):
+
+| Check | Result |
+| --- | --- |
+| Build (`gpu-test`, `gufo` + 18 Flint targets, HIP Clang 24) | green |
+| `ctest -R '^flint\.'` | 15/15 passed (6 CPU; `flint.ops` 6.1 s and `flint.moe_split` 2.6 s on gfx1151) |
+| Artifact gates, `FLINT_TARGET=/models/flint-UD-Q6_K_XL.gguf` (36 GB) | 5/5: `target_adapter` 221 s, `engine_snapshot` 64 s, `prefill_split` 63 s, `prefill_split_tile4136` 47 s, `ring_snapshot` 15 s |
+| `gufo diagnose --section extensions` | `flint` discovered, provider `available: true`, coexists with 12 in-tree extensions |
+
+Not re-run for 0.5.1: the oracle parity battery (G4/G5/G8/GX against the
+pinned llama.cpp b11804 oracle on `flint-UD-Q4_K_XL.gguf`), the DFlash2
+drafter gates (no drafter GGUF on this machine) and serve-level long-context
+measurements. The artifact gates above ran on `flint-UD-Q6_K_XL.gguf`, a
+different quant than the pinned oracle artifact; they validate loader, ring,
+snapshot and split invariance, not the Q4_K_XL baseline.

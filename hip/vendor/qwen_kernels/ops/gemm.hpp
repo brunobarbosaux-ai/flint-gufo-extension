@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 
-#include "src/core/gguf_reader.hpp"
+#include <gufo/ext/gguf_reader.hpp>
 #include "hip/vendor/qwen_kernels/gemm_route.hpp"
 
 #if defined(ENGINE_ENABLE_HIP)

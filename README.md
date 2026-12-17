@@ -6,11 +6,12 @@ framing it needs, so it builds against an unmodified Gufo checkout.
 
 ## Status
 
-Current release: **0.5.0** (ring KV window, staged weight copy). Validation
-detail is in `docs/QUALITY.md`, § "Ring KV window and steadier loads (0.5.0)".
-0.4.0 is the newest release in the public registry; the 0.5.0 entry is in review
-at <https://github.com/gufo-org/gufo-extension/pull/41>, so until it merges,
-build or install 0.5.0 from this source.
+Current release: **0.5.1** (revalidation on Gufo v0.42.0, no behavior change).
+Validation detail is in `docs/QUALITY.md`, § "Revalidation on Gufo v0.42.0
+(0.5.1)". 0.5.0 is the newest release in the public registry (PR
+<https://github.com/gufo-org/gufo-extension/pull/41> merged 2026-11-30); the
+0.5.1 entry is in review, so until it merges, build or install 0.5.1 from this
+source.
 
 Working on gfx1151 (AMD Strix Halo) with HIP. See `docs/QUALITY.md` for what
 is validated and what is still open.
@@ -20,10 +21,10 @@ an MIT-licensed Gufo fork, with its NPU-specific sections removed and the code
 adapted to the external extension contract. See `THIRD_PARTY_NOTICES.md`.
 
 - Maintainer: Bruno Barbosa (brunobarbosaux-ai)
-- Gufo pin: `4a7d8c6d178fc6979e5ae38c07b40e1fe89dd1ce` (v0.36.0, API 0.3.42).
-  That is the tree 0.5.0 is validated on. The source builds on any 0.3-series
-  host (API revisions only add); the earlier `c40862ff` (v0.32.0, API 0.2)
-  pin cannot build 0.3-series code.
+- Gufo pin: `4c07096a292d2ae55860fab8996bac94c3f8f513` (v0.42.0, API 0.3.92).
+  That is the tree 0.5.1 is validated on. The source builds on any 0.3-series
+  host (API revisions only add); the earlier `4a7d8c6d` (v0.36.0, API 0.3.42)
+  pin is what 0.5.0 was validated on.
 - Gufo API floor: `>= 0.3.0`. Derived from the upstream change records this
   extension relies on: the series-0.2 component-cache-only continuation baseline
   (`0.2.0`), reasoning delimiters (`0.2.5`), provider-defined text sampling

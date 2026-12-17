@@ -163,7 +163,7 @@ float Q3Value(const block_q3_K& block,
 
 std::size_t QuantizedRowBytes(core::GgmlType type,
                               std::size_t elements) noexcept {
-  const std::size_t block_qk = QuantizedBlockElements(type);
+  const std::size_t block_qk = quant::QuantizedBlockElements(type);
   std::size_t block_bytes = 0;
   switch (type) {
     // GGML storage layouts also used by the DeepSeek runtime. Storage support
@@ -266,7 +266,7 @@ std::size_t EncodedSizeBytes(core::GgmlType type,
       }
       return elements * sizeof(std::uint16_t);
     default:
-      return QuantizedRowBytes(type, elements);
+      return quant::QuantizedRowBytes(type, elements);
   }
 }
 
@@ -1028,7 +1028,7 @@ bool DequantizeRow(core::GgmlType type, const void* src, float* dst,
     default:
       break;
   }
-  const std::size_t block = QuantizedBlockElements(type);
+  const std::size_t block = quant::QuantizedBlockElements(type);
   if (block == 0 || k % block != 0) {
     return false;
   }

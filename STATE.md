@@ -2,14 +2,16 @@
 
 ## Current workstream
 
-**0.5.0 released, awaiting registry review.** Tagged `v0.5.0` at `dcccec1`,
-GitHub Release published, registry PR gufo-org/gufo-extension#41 open — a Gufo
-maintainer's review is the only open step. Scope as shipped: ring KV (#5,
-`payload_layout flint-kv-rows-window-v1`), `drafter_parity` `Reset()` + odd
-`prefill_tile` rejection, staged weight copy (#11), matrix attention (#7) inert
-(option OFF). The 8 GiB retained-snapshot cap shipped unchanged and no longer
-binds at 130k. Evidence: `docs/QUALITY.md` (0.5.0); checklist:
-`PROGRESS.md`.
+**0.5.1: revalidated on Gufo v0.42.0, registry PR pending.** The 0.36.0 →
+0.42.0 API migration is committed on `feat/gufo-0.42.0`: `EncodedSizeBytes`
+and `QuantizedBlockElements` repointed to `gufo::core`, private source-path
+includes replaced by the public `<gufo/ext/...>` headers 0.42 now enforces,
+ADL disambiguation in the vendored quant tier. No behavior change. Evidence:
+build green, `ctest -R '^flint\.'` 15/15, artifact gates 5/5 on
+`flint-UD-Q6_K_XL.gguf`, provider available on API 0.3.92 —
+`docs/QUALITY.md` § "Revalidation on Gufo v0.42.0 (0.5.1)". The oracle parity
+battery and DFlash2 drafter gates were not re-run (noted there). 0.5.0 is the
+newest registry entry (PR #41 merged 2026-11-30).
 Next, if picked up: matrix attention's `DEFERRED.md` prerequisites (M1/M2,
 L1-L4) — a separate release, not a hotfix. The other open threads (600-666 MiB
 VRAM undercount, MMQ arena release, 262144-token request, mid-prompt checkpoints)

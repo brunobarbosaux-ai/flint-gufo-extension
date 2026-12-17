@@ -54,7 +54,7 @@
 #include "hip/vendor/qwen/tokenizer.hpp"
 #include "runner.hpp"
 #include "src/chat_template.hpp"
-#include "src/cache/ledger.hpp"
+#include <gufo/ext/ledger.hpp>
 
 namespace core = gufo::core;
 namespace cache = gufo::cache;

@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-#include "src/core/gguf_reader.hpp"
+#include <gufo/ext/gguf_reader.hpp>
 #include "src/models/flint/chat_template.hpp"
 #include "src/models/qwen/tokenizer.hpp"
 

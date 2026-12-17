@@ -23,7 +23,6 @@
 
 namespace dflash = gufo::models::flint::gpu::dflash;
 namespace core = gufo::core;
-namespace quant = gufo::quant;
 
 namespace {
 
@@ -51,7 +50,7 @@ HostTensor MakeTensor(std::size_t elements) {
   tensor.ref = {.data = tensor.values.data(),
                 .type = core::GgmlType::kF32,
                 .num_elements = elements,
-                .available_bytes = quant::EncodedSizeBytes(core::GgmlType::kF32,
+                .available_bytes = core::EncodedSizeBytes(core::GgmlType::kF32,
                                                            elements)};
   return tensor;
 }

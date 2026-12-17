@@ -14,8 +14,6 @@
 namespace gufo::models::flint::gpu::dflash {
 namespace {
 
-namespace quant = ::gufo::quant;
-
 /// Binds a mapped tensor and records how much storage follows it, so a bogus
 /// element count cannot read past the mapping.
 [[nodiscard]] DflashTensor TensorRef(const core::GgufReader& reader,
@@ -166,7 +164,7 @@ struct RotaryDim {
 }  // namespace
 
 std::size_t DflashTensor::EncodedSizeBytes() const noexcept {
-  return quant::EncodedSizeBytes(type, num_elements);
+  return core::EncodedSizeBytes(type, num_elements);
 }
 
 bool DflashTensor::FitsAvailableStorage() const noexcept {

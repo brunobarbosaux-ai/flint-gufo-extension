@@ -551,3 +551,12 @@ drafter gates (no drafter GGUF on this machine) and serve-level long-context
 measurements. The artifact gates above ran on `flint-UD-Q6_K_XL.gguf`, a
 different quant than the pinned oracle artifact; they validate loader, ring,
 snapshot and split invariance, not the Q4_K_XL baseline.
+
+Registry review (gufo-org/gufo-extension#101, francescobozzo) asked for an
+honest API floor and a resolution for the no-promise
+`gufo/ext/experimental/hip_utils.hpp` dependency. The floor moves to
+`>= 0.3.92` (the oldest revision actually built against), and the extension
+was additionally built and tested on Gufo main `eef8f48` (API 0.3.115):
+build green, `ctest -R '^flint\.'` 15/15 including the five artifact gates on
+`flint-UD-Q6_K_XL.gguf`. No exclusive upper bound is declared.
+

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "flint",
-  "api_version": ">= 0.3.0",
+  "api_version": ">= 0.3.92",
   "version": "0.5.1",
   "depends": [],
   "platforms": [

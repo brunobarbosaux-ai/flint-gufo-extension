@@ -25,11 +25,18 @@ adapted to the external extension contract. See `THIRD_PARTY_NOTICES.md`.
   That is the tree 0.5.1 is validated on. The source builds on any 0.3-series
   host (API revisions only add); the earlier `4a7d8c6d` (v0.36.0, API 0.3.42)
   pin is what 0.5.0 was validated on.
-- Gufo API floor: `>= 0.3.0`. Derived from the upstream change records this
-  extension relies on: the series-0.2 component-cache-only continuation baseline
-  (`0.2.0`), reasoning delimiters (`0.2.5`), provider-defined text sampling
-  defaults (`0.2.7`), provider-declared speculative defaults (`0.2.15`) and the
-  required text scheduling profile (`0.3.0`, `TextRunnerDescriptor::scheduling`).
+- Gufo API floor: `>= 0.3.92` (v0.42.0). The 0.5.1 migration relies on the
+  public GGUF reader exporting `gufo::core::EncodedSizeBytes` and
+  `QuantizedBlockElements`, and on the public `<gufo/ext/...>` header layout
+  (`gufo/ext/gguf_reader.hpp`, `gufo/ext/ledger.hpp`,
+  `gufo/ext/experimental/hip_utils.hpp`) as of that revision; earlier 0.3.x
+  hosts lack them and would fail to build. Also built and tested on Gufo main
+  `eef8f48` (API 0.3.115), so no exclusive upper bound is declared. The
+  historical records this extension relies on: the series-0.2
+  component-cache-only continuation baseline (`0.2.0`), reasoning delimiters
+  (`0.2.5`), provider-defined text sampling defaults (`0.2.7`),
+  provider-declared speculative defaults (`0.2.15`) and the required text
+  scheduling profile (`0.3.0`, `TextRunnerDescriptor::scheduling`).
 - Platforms: Linux
 
 ## Build

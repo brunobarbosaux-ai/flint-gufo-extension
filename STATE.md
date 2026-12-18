@@ -11,7 +11,13 @@ build green, `ctest -R '^flint\.'` 15/15, artifact gates 5/5 on
 `flint-UD-Q6_K_XL.gguf`, provider available on API 0.3.92 —
 `docs/QUALITY.md` § "Revalidation on Gufo v0.42.0 (0.5.1)". The oracle parity
 battery and DFlash2 drafter gates were not re-run (noted there). 0.5.0 is the
-newest registry entry (PR #41 merged 2026-11-30).
+newest registry entry (PR #41 merged 2026-11-30). Registry PR
+gufo-org/gufo-extension#101 is open; reviewer francescobozzo asked for an
+honest API floor and a resolution for the no-promise `hip_utils.hpp`
+dependency: the floor moves to `>= 0.3.92` (manifest and registry entry), and
+the extension was additionally built and tested on Gufo main `eef8f48`
+(API 0.3.115), so no exclusive upper bound is declared. Tag `v0.5.1` moves to
+the new commit; the digest and the registry branch follow.
 Next, if picked up: matrix attention's `DEFERRED.md` prerequisites (M1/M2,
 L1-L4) — a separate release, not a hotfix. The other open threads (600-666 MiB
 VRAM undercount, MMQ arena release, 262144-token request, mid-prompt checkpoints)

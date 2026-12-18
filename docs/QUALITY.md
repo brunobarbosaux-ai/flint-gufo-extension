@@ -560,3 +560,98 @@ was additionally built and tested on Gufo main `eef8f48` (API 0.3.115):
 build green, `ctest -R '^flint\.'` 15/15 including the five artifact gates on
 `flint-UD-Q6_K_XL.gguf`. No exclusive upper bound is declared.
 
+## Flint v1.1 Q4_K_XL evaluation (2026-12-17)
+
+Tested `flint-v1.1-UD-Q4_K_XL.gguf` (25,105,479,424 B, sha256
+`22053cd4ac82aeb5b2cef4254e0d729635e0e9741796633788fbb9a06e577d59`) on the
+0.42.0 build (extension 0.5.1), gfx1151, Nix dev shell in Docker, with the v1.0
+DFlash2 drafter `Flint-DFlash2-Q6_K.gguf`. v1.1 is post-training-only on the v1.0
+base (no architecture change); the GGUF schema is identical to v1.0.
+
+### Artifact gates (0.42.0 build)
+
+| Gate | v1.1 result |
+| --- | --- |
+| `target_adapter` | PASS |
+| `ring_snapshot` | PASS |
+| `engine_snapshot` | PASS (all 3 legs) |
+| `prefill_split` | **FAIL 5/14** — splits 2, 4, 8, 4098, 5998; max \|diff\| 3.90679 |
+| `prefill_split_tile4136` | **FAIL 4/14** — splits 2, 4, 8, 5998 |
+
+Single-chunk prefill is bit-identical (`prefill vs append (unsplit): max |diff| 0`).
+Control: v1.0 `flint-UD-Q4_K_XL.gguf` passes `prefill_split` 0/14 on the same build.
+
+### DFlash2 (v1.1 target + v1.0 drafter)
+
+12 prompts x 192 tok, temp 0, adaptive: `tps_off 70.565, tps_on 115.496, speedup
+1.637, decode_speedup 1.690, accept 0.615`. GX 3/3 byte-identical. Same-conditions
+v1.0 A/B: `speedup 1.148, decode_speedup 1.164, accept 0.427`. v1.1 therefore
+speculates *better* than v1.0 with the v1.0 drafter — no v1.1-specific drafter is
+needed.
+
+### Root cause of the split-prefill divergence
+
+A **router regression**, not an expert-quantization one. At the first MoE layer
+(blk.2) v1.1 differs from v1.0 in exactly two tensors:
+
+| component | v1.0 | v1.1 |
+| --- | --- | --- |
+| `ffn_gate_exps` / `ffn_up_exps` | IQ3_S | Q4_K |
+| `ffn_gate_inp` (router) | BF16 | F32 |
+
+The Q4_K switch is a red herring. All routed-expert types share the
+`flint_mmq_moe_impl<T>` template, `flint_moe_split` proves iq4_xs / iq3_s / q5_K
+row-invariant under the engine tiling knobs, and v1.0 itself carries Q4_K gate/up
+experts (blk.5/6) yet passes `prefill_split` 0/14.
+
+The router switch is the cause:
+
+1. `BindHalfFromBf16` builds a half copy only for **BF16** weights, so v1.1's
+   **F32** router leaves `router.half_data == nullptr`.
+2. `MoePre` then takes the `RouterBf16` branch instead of v1.0's
+   `DenseHalfWeightGemm`.
+3. `RouterBf16` switches kernels at `n_tokens > 8` — `RouterBf16WideKernel`
+   (sequential per-token accumulation) vs `RouterBf16Kernel` (lane-strided +
+   `__shfl_xor` tree-reduce). Different accumulation order means last-bit-different
+   router logits.
+4. `Session::Append` tiles a prefill into `prefill_tile` (default 4096) chunks, so
+   any chunk or split segment of **<= 8 tokens** runs `RouterBf16Kernel` while the
+   one-call reference runs `RouterBf16WideKernel`, flipping top-k expert selection
+   for those rows and diverging K/V and logits.
+
+This predicts the failing even splits exactly — 2, 4, 8 (call 1 <= 8 tok), 4098
+(4096 + **2** remainder), 5998 (call 2 = **2** tok) — and the passing ones (10, 16,
+..., 4096, 5000, 5990) have no <= 8-token chunk. A bisect confirmed the mechanism on
+6, 4100 (4096+**4**), 4104 (4096+**8**), 5992 (**8**), 5994 (**6**), 5996 (**4**),
+all of which fail, while 12...4088 pass. v1.0 is immune because its BF16 router uses
+`DenseHalfWeightGemm`, which has no n > 8 switch.
+
+Secondary defect: `RouterBf16` reads the F32 router row as packed BF16
+(`row_vecs = k/8`, `u.x << 16`), so even unsplit v1.1 routes through mis-decoded
+weights. A fix needs either a half copy for the F32 router (extend
+`BindHalfFromBf16`) or an F32 router kernel, **and** the `RouterBf16` n > 8 kernel
+switch made row-invariant.
+
+**v1.1 Q4_K_XL is not shippable as the `prefill_split` default until this is fixed.**
+Single-chunk prefill, ring/snapshot and DFlash2 are unaffected.
+
+### DFlash2 depth curve (v1.1 target + v1.0 drafter)
+
+`flint_spec_gate --mode curve --depths 0,8192,32768,131072 --prompts-limit 6`
+(adaptive, temp 0, 192 max-tokens), 2026-12-17. tok/s; `speedup` is whole-request,
+`decode_speedup` is decode-only:
+
+| depth | prefill_off | prefill_on | decode_off | decode_on | speedup | decode_speedup | accept | tok_cycle | mean_draft |
+| --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| 0 | 424 | 411 | 38.6 | 75.5 | 1.901 | 1.954 | 0.700 | 3.89 | 4.13 |
+| 8192 | 2262 | 1527 | 36.2 | 47.9 | 0.953 | 1.325 | 0.552 | 2.47 | 2.65 |
+| 32768 | 2238 | 1800 | 42.3 | 61.6 | 0.900 | 1.457 | 0.735 | 3.01 | 2.72 |
+| 131072 | 1127 | 961 | 20.2 | 28.1 | 0.878 | 1.390 | 0.775 | 3.74 | 3.53 |
+
+v1.1 decode speedup beats the v1.0 historical curve (1.195 / 1.145 / 1.140 / 1.067
+at the same depths) at every point, and accept (0.55-0.78) sits above the v1.0
+0.42-0.60 band. Whole-request speedup falls below 1.0 at depth >= 8k because
+spec-on prefill runs slower than spec-off with the drafter resident and prefill
+dominates there — the prefill-dominance regime already noted for 0.3.0, not a v1.1
+regression. Decode-only speedup, the metric that matters for speculation, improves
+monotonically enough to keep DFlash2 clearly worthwhile on v1.1.
